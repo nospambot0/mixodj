@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import "./otp-gate.css";
 
 const CODE = "123456";
 const MAX_ATTEMPTS = 3;
