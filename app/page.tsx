@@ -2,7 +2,7 @@
 import OtpGate from "../components/otp-gate";
 import gsap from "gsap";
 import "../components/otp-gate.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import seedMovies from "../data/movies.json";
 
@@ -56,6 +56,7 @@ function isEmbedMovie(movie: Movie) {
   } catch { return false; }
 }
 export default function Home() {
+  const homeMotionRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const isManageRoute = pathname === "/manage";
   const isCatalogueRoute = pathname === "/catalogue";
@@ -95,6 +96,32 @@ export default function Home() {
   const [adminPassword, setAdminPassword] = useState("");
   const [authDestination, setAuthDestination] = useState<"manage" | "add">("manage");
   const [saving, setSaving] = useState(false);
+
+  useLayoutEffect(() => {
+    const root = homeMotionRef.current;
+    if (!root || isManageRoute || isCatalogueRoute) return;
+    const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        const intro = gsap.timeline({ defaults: { ease: "power3.out" } });
+        intro.fromTo(".topbar", { autoAlpha: 0, y: -18 }, { autoAlpha: 1, y: 0, duration: .65 })
+          .fromTo(".home-eyebrow", { autoAlpha: 0, x: -18 }, { autoAlpha: 1, x: 0, duration: .55 }, "-=.25")
+          .fromTo(".home-landing h1", { autoAlpha: 0, y: 42, rotateX: -9, transformOrigin: "50% 100%" }, { autoAlpha: 1, y: 0, rotateX: 0, duration: 1.05, ease: "power4.out" }, "-=.2")
+          .fromTo(".home-landing-copy > p", { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: .7 }, "-=.55")
+          .fromTo(".home-landing .hero-buttons > *", { autoAlpha: 0, y: 18, scale: .96 }, { autoAlpha: 1, y: 0, scale: 1, duration: .55, stagger: .12, ease: "back.out(1.4)" }, "-=.35")
+          .fromTo(".home-landing-foot", { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: .55 }, "-=.2")
+          .fromTo(".home-visual-frame", { autoAlpha: 0, x: 55, rotateY: -20, rotateZ: 5, scale: .92 }, { autoAlpha: 1, x: 0, rotateY: -8, rotateZ: 2, scale: 1, duration: 1.25, ease: "power3.out" }, "-=1.05")
+          .fromTo(".home-visual-index", { autoAlpha: 0, x: 14 }, { autoAlpha: 1, x: 0, duration: .5 }, "-=.55")
+          .fromTo(".footer", { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: .55 }, "-=.25");
+        gsap.to(".home-visual-frame", { y: -10, duration: 3.4, ease: "sine.inOut", repeat: -1, yoyo: true, delay: 1.35 });
+        gsap.to(".home-visual-glass", { scale: 1.075, rotate: 7, duration: 4.2, ease: "sine.inOut", repeat: -1, yoyo: true, transformOrigin: "50% 50%" });
+        gsap.to(".home-red-glow", { x: -28, y: 18, scale: 1.12, opacity: .78, duration: 5.5, ease: "sine.inOut", repeat: -1, yoyo: true });
+        gsap.to(".home-light-beam", { x: -22, opacity: .72, duration: 4.5, ease: "sine.inOut", repeat: -1, yoyo: true });
+      }, root);
+      return () => ctx.revert();
+    });
+    return () => media.revert();
+  }, [isManageRoute, isCatalogueRoute]);
 
   useEffect(() => {
     if (!authOpen || authDestination !== "manage") return;
@@ -347,7 +374,7 @@ export default function Home() {
     {adminOpen && <div className="modal-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setAdminOpen(false); }}><section className="upload-modal" role="dialog" aria-modal="true" aria-label={editingId ? "Edit title" : "Add title"} onMouseDown={e => e.stopPropagation()} onClick={e => e.stopPropagation()}><div className="player-top"><div><span className="section-kicker">REELROOM STUDIO</span><h2>{editingId ? "Edit title" : "Add a movie link"}</h2></div><button className="icon-button" onClick={() => { setAdminOpen(false); setEditingId(null); }} aria-label="Close form"><Icon name="close"/></button></div><form onSubmit={addMovie} className="upload-form"><label>IMDb link <span className="optional">(fetch title, year and poster)</span><input type="url" value={imdbUrl} onChange={e => setImdbUrl(e.target.value)} placeholder="https://www.imdb.com/title/tt0133093/"/></label><button className="secondary-cta" type="button" onClick={fetchImdbDetails} disabled={imdbLoading || !imdbUrl.trim()}>{imdbLoading ? "Fetching…" : "Fetch IMDb details"}</button><label>Movie title<input value={title} onChange={e => setTitle(e.target.value)} required maxLength={120}/></label><label>Video URL or TeraBox link<input type="url" value={url} onChange={e => setUrl(e.target.value)} required/></label><div className="form-two"><label>Year<input value={year} onChange={e => setYear(e.target.value)} maxLength={4}/></label><label>Genre<select value={category} onChange={e => setCategory(e.target.value)}>{["Drama","Action","Comedy","Documentary","Animation","Thriller","Sci-Fi","Romance","Family","Other"].map(g => <option key={g}>{g}</option>)}</select></label></div><label>Description<textarea value={description} onChange={e => setDescription(e.target.value)} rows={3}/></label><label>Poster URL<input type="url" value={safeHttpUrl(poster) ? poster : ""} onChange={e => setPoster(e.target.value.trim())}/></label><label>Upload poster (max 20 MB)<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={e => { const file = e.currentTarget.files?.[0]; if (!file) return; if (!file.type.startsWith("image/") || file.size > 20 * 1024 * 1024) { setNotice("Choose an image no larger than 20 MB."); return; } const reader = new FileReader(); reader.onload = () => { if (typeof reader.result === "string") setPoster(reader.result); }; reader.readAsDataURL(file); }}/>{poster && <img src={poster} alt="Poster preview" style={{display:"block",width:90,aspectRatio:"2 / 3",objectFit:"cover",marginTop:8}} onError={e => {e.currentTarget.style.display="none";}}/>}</label><button className="primary-cta upload-submit" type="submit" disabled={saving}>{saving ? "Publishing…" : editingId ? "Save changes" : "Publish title"}</button></form></section></div>}
   </main>;
 
-  if (!isCatalogueRoute) return <main className="app-shell home-page">
+  if (!isCatalogueRoute) return <main className="app-shell home-page" ref={homeMotionRef}>
     <header className="topbar">
       <a className="brand" href="/" aria-label="ReelRoom home"><span className="brand-mark"><Icon name="film" size={22}/></span><span>ReelRoom<span className="brand-dot">.</span></span></a>
       <nav className="desktop-nav"><a className="nav-active" href="/">Home</a><a href="/catalogue">Catalogue</a><a className="manage-nav-link" href="/manage">Manage</a></nav>
