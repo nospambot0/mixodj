@@ -1,5 +1,6 @@
 "use client";
 import OtpGate from "../components/otp-gate";
+import "../components/otp-gate.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import seedMovies from "../data/movies.json";
