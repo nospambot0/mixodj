@@ -1,5 +1,6 @@
 "use client";
 import OtpGate from "../components/otp-gate";
+import gsap from "gsap";
 import "../components/otp-gate.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
@@ -94,6 +95,20 @@ export default function Home() {
   const [adminPassword, setAdminPassword] = useState("");
   const [authDestination, setAuthDestination] = useState<"manage" | "add">("manage");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!authOpen || authDestination !== "manage") return;
+    const modal = document.querySelector(".admin-layout .upload-modal");
+    const backdrop = document.querySelector(".admin-layout .modal-backdrop");
+    if (!modal || !backdrop) return;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: .24, ease: "power2.out" });
+      gsap.fromTo(modal, { opacity: 0, y: 30, scale: .94, rotateX: -8, transformOrigin: "50% 0%" }, { opacity: 1, y: 0, scale: 1, rotateX: 0, duration: .7, delay: .04, ease: "power3.out" });
+      gsap.fromTo(".admin-layout .upload-modal .player-top, .admin-layout .upload-modal .upload-form label, .admin-layout .upload-modal .upload-submit", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .42, stagger: .075, delay: .22, ease: "power2.out" });
+      gsap.fromTo(".admin-layout .upload-form input", { borderColor: "#36373e", boxShadow: "0 0 0 rgba(213,240,120,0)" }, { borderColor: "#545b40", boxShadow: "0 0 18px rgba(213,240,120,.08)", duration: .65, delay: .5, ease: "power2.out" });
+    }, modal);
+    return () => ctx.revert();
+  }, [authOpen, authDestination]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const progressRef = useRef(progress);
   useEffect(() => { progressRef.current = progress; }, [progress]);
