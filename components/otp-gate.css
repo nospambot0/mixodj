@@ -15,3 +15,9 @@
 .rr-twofold-card:has(.rr-twofold-verified) .rr-twofold-tick svg{display:none}
 @keyframes rr-dot-pop{from{transform:scale(0)}to{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.rr-twofold-card:has(.rr-twofold-verified) .rr-fold-digit,.rr-twofold-card:has(.rr-twofold-verified) .rr-twofold-tick{animation:none!important;opacity:1}}
+
+.rr-twofold-screen:has(.rr-twofold-verified){background:#f1f1ef;color:#080808}
+.rr-twofold-card:has(.rr-twofold-verified){background:#fff;color:#080808;border-color:#dededb;box-shadow:0 28px 90px #00000014}
+.rr-twofold-card:has(.rr-twofold-verified) .rr-twofold-brand,.rr-twofold-card:has(.rr-twofold-verified) .rr-twofold-title{color:#080808}
+.rr-twofold-card:has(.rr-twofold-verified) .rr-twofold-copy{color:#777}
+.rr-twofold-card:has(.rr-twofold-verified) .rr-twofold-button{background:#111;color:#fff}
