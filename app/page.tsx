@@ -121,7 +121,7 @@ export default function Home() {
       return () => ctx.revert();
     });
     return () => media.revert();
-  }, [isManageRoute, isCatalogueRoute]);
+  }, [isManageRoute, isCatalogueRoute, siteAccessReady, siteAccess]);
 
   useEffect(() => {
     if (!authOpen || authDestination !== "manage") return;
