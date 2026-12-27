@@ -77,6 +77,7 @@ export default function Home() {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("All");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "title">("newest");
   const [selected, setSelected] = useState<Movie | null>(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
@@ -162,7 +163,13 @@ export default function Home() {
     const bTime = b.addedAt ? Date.parse(b.addedAt) : 0;
     return (Number.isFinite(bTime) ? bTime : 0) - (Number.isFinite(aTime) ? aTime : 0);
   }), [movies]);
-  const filtered = useMemo(() => newestFirst.filter(m => (genre === "All" || (m.genre || "Uncategorized") === genre) && (m.title + " " + m.year + " " + m.genre + " " + m.description).toLowerCase().includes(query.toLowerCase())), [newestFirst, query, genre]);
+  const sortedMovies = useMemo(() => {
+    if (sortBy === "oldest") return [...newestFirst].reverse();
+    if (sortBy === "title") return [...newestFirst].sort((a, b) => a.title.localeCompare(b.title));
+    return newestFirst;
+  }, [newestFirst, sortBy]);
+  const filtered = useMemo(() => sortedMovies.filter(m => (genre === "All" || (m.genre || "Uncategorized") === genre) && (m.title + " " + m.year + " " + m.genre + " " + m.description).toLowerCase().includes(query.toLowerCase())), [sortedMovies, query, genre]);
+  const newReleases = newestFirst.slice(0, 12);
   const resume = movies.filter(m => (progress[m.id] || 0) > 0.01 && (progress[m.id] || 0) < 0.98);
   function saveProgress(id: string, value: number) {
     setProgress(prev => { const next = { ...prev, [id]: value }; try { localStorage.setItem(PROGRESS, JSON.stringify(next)); } catch {} return next; });
@@ -396,6 +403,7 @@ export default function Home() {
       </div>
       <div className="home-visual" aria-hidden="true"><div className="home-visual-frame"><div className="home-visual-glass"/><div className="home-visual-mark">R<span>.</span></div><div className="home-visual-caption">PRESS PLAY ON SOMETHING GOOD</div></div><span className="home-visual-index">01 / RR</span></div>
     </section>
+    <section className="content-section home-new-releases netflix-row-section"><div className="section-heading"><div><h2>All New Releases <span className="heading-chevron">›</span></h2><span className="section-kicker">THE LATEST ADDITIONS TO REELROOM</span></div><a className="new-releases-link" href="/catalogue">View all <span aria-hidden="true">→</span></a></div><div className="movie-row">{newReleases.map((m, i) => <MovieCard key={m.id} movie={m} index={i} progress={progress[m.id] || 0} onClick={() => watch(m)}/>)}</div></section>
     <footer className="footer"><a className="brand footer-brand" href="/"><span className="brand-mark"><Icon name="film" size={18}/></span><span>ReelRoom<span className="brand-dot">.</span></span></a><span>GOOD STORIES DESERVE THE BIG SCREEN.</span><div className="footer-links"><a href="/dmca">DMCA Policy</a><a href="/catalogue">Browse catalogue</a></div></footer>
     <div className="mobile-bottom-nav home-mobile-nav"><a className="bottom-active" href="/"><Icon name="film" size={19}/><span>Home</span></a><a href="/catalogue"><Icon name="search" size={19}/><span>Catalogue</span></a><a href="/manage"><Icon name="settings" size={19}/><span>Manage</span></a></div>
   </main>;
@@ -414,7 +422,7 @@ export default function Home() {
     {manageOpen && <section className="manage-page content-section"><div className="section-heading"><div><h2>Manage titles</h2><span className="section-kicker">EDIT TITLES, POSTERS AND DETAILS</span></div><button className="secondary-cta" onClick={() => setManageOpen(false)}>Back to ReelRoom</button></div><div className="manage-list">{newestFirst.map(m => <article className="manage-item" key={m.id}><div className="manage-thumb">{m.poster && (safeHttpUrl(m.poster) || m.poster.startsWith("data:image/") || m.poster.startsWith("/uploads/")) ? <img src={m.poster} alt="" /> : <div className="manage-thumb-placeholder"><Icon name="film" size={24}/></div>}</div><div className="manage-item-info"><strong>{m.title}</strong><span>{m.year || "Year not set"} · {m.genre || "Uncategorized"}</span><small>{customIds.includes(m.id) ? "Custom title" : "Public catalogue title"}</small></div><button className="secondary-cta manage-edit" onClick={() => editMovie(m)}>Edit artwork / details</button><button className="manage-delete" onClick={() => deleteMovie(m)} aria-label={"Remove " + m.title}>Remove</button></article>)}</div><p className="privacy-note">Changes are committed to GitHub and published for every visitor. Vercel redeploys from the commit.</p></section>}
     {resume.length > 0 && <section className="content-section netflix-row-section" id="continue"><div className="section-heading"><div><h2>Continue watching <span className="heading-chevron">›</span></h2><span className="section-kicker">PICK UP WHERE YOU LEFT OFF</span></div><span className="section-count">{resume.length} IN PROGRESS</span></div><div className="movie-row">{resume.map((m, i) => <MovieCard key={m.id} movie={m} index={i} progress={progress[m.id] || 0} onClick={() => watch(m)}/>)}</div></section>}
     <section className="content-section library-section netflix-row-section catalogue-section" id="library"><div className="section-heading"><div><h2>{query ? "Search results" : "Popular on ReelRoom"} <span className="heading-chevron">›</span></h2><span className="section-kicker">{query ? `MATCHES FOR “${query}”` : "HANDPICKED FOR YOUR NEXT MOVIE NIGHT"}</span></div><span className="section-count">{filtered.length} TITLES</span></div>
-      <div className="filter-row"><div className="mobile-search"><Icon name="search" size={18}/><input placeholder="Search your library" value={query} onChange={e => setQuery(e.target.value)}/></div><div className="genre-tabs" role="group" aria-label="Filter by genre">{genres.map(g => <button key={g} className={genre === g ? "genre-tab selected" : "genre-tab"} onClick={() => setGenre(g)}>{g}</button>)}</div></div>
+      <div className="filter-row"><div className="mobile-search"><Icon name="search" size={18}/><input placeholder="Search your library" value={query} onChange={e => setQuery(e.target.value)}/></div><label className="catalogue-sort">Sort by<select aria-label="Sort catalogue" value={sortBy} onChange={e => setSortBy(e.target.value as "newest" | "oldest" | "title")}><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="title">Title A–Z</option></select></label><div className="genre-tabs" role="group" aria-label="Filter by genre">{genres.map(g => <button key={g} className={genre === g ? "genre-tab selected" : "genre-tab"} onClick={() => setGenre(g)}>{g}</button>)}</div></div>
       {filtered.length ? <div className="movie-grid">{filtered.map((m, i) => <MovieCard key={m.id} movie={m} index={i} progress={progress[m.id] || 0} onClick={() => watch(m)}/>)}</div> : <div className="empty-state netflix-empty"><div className="empty-icon"><Icon name="film" size={30}/></div><h3>{movies.length ? "No matching titles" : "Your screen is ready for a story"}</h3><p>{movies.length ? "Try another title or choose a different genre." : "Your movie rows will appear here when you add titles or import your catalogue."}</p>{!movies.length && <button className="primary-cta" onClick={() => requestAdmin("add")}><Icon name="plus" size={17}/> Add your first movie</button>}</div>}
     </section>
     <footer className="footer"><a className="brand footer-brand" href="#"><span className="brand-mark"><Icon name="film" size={18}/></span><span>ReelRoom<span className="brand-dot">.</span></span></a><span>GOOD STORIES DESERVE THE BIG SCREEN.</span><div className="footer-links"><a href="/dmca">DMCA Policy</a><button onClick={() => requestAdmin("add")}>Add video link</button></div></footer>
